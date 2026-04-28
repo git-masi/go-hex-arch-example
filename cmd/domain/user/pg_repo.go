@@ -51,7 +51,7 @@ func (r RiverAdapter) Insert(ctx context.Context, args river.JobArgs, opts *rive
 
 type PostgresRepository struct {
 	pool    *pgxpool.Pool
-	db      DBTX
+	tx      DBTX
 	client  JobClient
 	hasTX   bool
 	queries *repo.Queries
@@ -60,9 +60,8 @@ type PostgresRepository struct {
 func NewPostgresRepository(pool *pgxpool.Pool, client JobClient) *PostgresRepository {
 	return &PostgresRepository{
 		pool:    pool,
-		db:      pool,
+		tx:      nil,
 		client:  client,
-		hasTX:   false,
 		queries: repo.New(pool),
 	}
 }
@@ -77,9 +76,8 @@ func (r *PostgresRepository) Atomic(ctx context.Context, cb AtomicCallback) erro
 	err = cb(
 		&PostgresRepository{
 			pool:    r.pool,
-			db:      tx,
+			tx:      tx,
 			client:  r.client,
-			hasTX:   true,
 			queries: r.queries.WithTx(tx),
 		},
 	)
@@ -100,8 +98,8 @@ func (r *PostgresRepository) Create(ctx context.Context, u User) (int64, error) 
 }
 
 func (r *PostgresRepository) SendWelcomeEmail(ctx context.Context, args WelcomeEmailArgs) error {
-	if r.hasTX {
-		return r.client.InsertTx(ctx, r.db, args, nil)
+	if r.tx != nil {
+		return r.client.InsertTx(ctx, r.tx, args, nil)
 	}
 
 	return r.client.Insert(ctx, args, nil)
