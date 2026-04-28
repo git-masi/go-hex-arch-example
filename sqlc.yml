@@ -1,0 +1,11 @@
+version: "2"
+
+sql:
+  - engine: "postgresql"
+    queries: "cmd/domain/user/repo/queries.sql"
+    schema: "migrations"
+    gen:
+      go:
+        package: "repo"
+        out: "cmd/domain/user/repo"
+        sql_package: "pgx/v5"

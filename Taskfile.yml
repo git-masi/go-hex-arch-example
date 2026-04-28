@@ -1,0 +1,53 @@
+# https://taskfile.dev
+
+version: "3"
+
+tasks:
+  docker:up:
+    dotenv:
+      - .env
+    cmds:
+      - "docker compose up -d"
+
+  dev:
+    dotenv:
+      - .env
+    cmds:
+      - "wgo -file .go -xdir repo go run ./cmd/... -dsn=$DSN"
+
+  # Run tests with env vars set.
+  # Use `--` to pass additional arguments, for example: `task test -- ./path/to/some_test.go`
+  test:
+    dotenv:
+      - .env
+    cmds:
+      - "go test {{.CLI_ARGS}}"
+
+  river:up:
+    dotenv:
+      - .env
+    cmds:
+      - go tool river migrate-up --line main --database-url "$DSN"
+
+  sqlc:gen:
+    cmds:
+      - sqlc generate
+
+  # migration:new:name_goes_here
+  migration:new:*:
+    vars:
+      NAME: "{{index .MATCH 0}}"
+    cmds:
+      - "goose -dir $(pwd)/migrations create {{.NAME}} sql"
+
+  migration:up:
+    cmds:
+      - "goose -dir $(pwd)/migrations -env $(pwd)/.env up"
+
+  migration:down:
+    cmds:
+      - "goose -dir $(pwd)/migrations -env $(pwd)/.env down"
+
+  migration:reset:
+    cmds:
+      - "goose -dir $(pwd)/migrations -env $(pwd)/.env reset"

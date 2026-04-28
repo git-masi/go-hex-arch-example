@@ -1,0 +1,42 @@
+services:
+  main_db:
+    container_name: main_db
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - main_data:/var/lib/postgresql
+
+  # This test DB is meant to be used with `github.com/peterldowns/pgtestdb`
+  test_db:
+    container_name: test_db
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${TEST_DB_USER}
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD}
+      POSTGRES_DB: ${TEST_DB_DB}
+    ports:
+      # Map port to something other than 5432 (e.g. 5433)
+      - "${TEST_DB_PORT}:5432"
+    # Uses a tmpfs volume to make tests extremely fast. The data in test
+    # databases is not persisted across restarts, nor does it need to be.
+    volumes:
+      - type: tmpfs
+        target: /dev/shm
+        tmpfs:
+          size: 134217728 # 128*2^20 bytes = 128Mb
+    command:
+      - "postgres"
+      - "-c" # turn off fsync for speed
+      - "fsync=off"
+      - "-c" # log everything for debugging
+      - "log_statement=all"
+
+volumes:
+  main_data:
